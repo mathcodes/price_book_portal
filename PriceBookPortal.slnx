@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/PriceBook.Core/PriceBook.Core.csproj" />
+    <Project Path="src/PriceBook.Infrastructure/PriceBook.Infrastructure.csproj" />
+    <Project Path="src/PriceBook.Web/PriceBook.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/PriceBook.Tests/PriceBook.Tests.csproj" />
+  </Folder>
+</Solution>
