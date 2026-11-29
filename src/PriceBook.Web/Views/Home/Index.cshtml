@@ -1,8 +1,22 @@
 ﻿@{
-    ViewData["Title"] = "Home Page";
+    ViewData["Title"] = "Price book";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="py-4">
+    <h1>Price book</h1>
+    <p class="lead">Review vendor price changes and keep approved product costs in one place.</p>
+
+    @if (User.IsInRole(Roles.Vendor))
+    {
+        <a class="btn btn-primary" asp-controller="VendorPriceSheets" asp-action="Create">Upload a price sheet</a>
+        <a class="btn btn-outline-secondary" asp-controller="VendorPriceSheets" asp-action="Index">View my submissions</a>
+    }
+    @if (User.IsInRole(Roles.Buyer) || User.IsInRole(Roles.Admin))
+    {
+        <a class="btn btn-primary" asp-controller="BuyerPriceSheets" asp-action="Index">Review submitted price sheets</a>
+    }
+    @if (!(User.IsInRole(Roles.Vendor) || User.IsInRole(Roles.Buyer) || User.IsInRole(Roles.Admin)))
+    {
+        <p>Sign in with your vendor or buyer account to continue.</p>
+    }
 </div>

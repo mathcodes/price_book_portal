@@ -1,0 +1,63 @@
+@model PriceSheet
+@{
+    ViewData["Title"] = $"Price sheet {Model.Id}";
+}
+
+<h1>Price sheet @Model.Id</h1>
+<p><strong>File:</strong> @Model.OriginalFileName</p>
+<p><strong>Effective date:</strong> @Model.EffectiveDate.ToString("yyyy-MM-dd")</p>
+<p><strong>Status:</strong> @Model.Status</p>
+
+@if (TempData["StatusMessage"] is string statusMessage)
+{
+    <div class="alert alert-success">@statusMessage</div>
+}
+@if (TempData["ErrorMessage"] is string errorMessage)
+{
+    <div class="alert alert-danger">@errorMessage</div>
+}
+
+@if (Model.Lines.Any(line => line.ValidationError is not null))
+{
+    <div class="alert alert-warning">Fix the errors in your source CSV and upload it again. A sheet with errors cannot be submitted.</div>
+}
+
+<div class="table-responsive">
+    <table class="table table-striped align-middle">
+        <thead>
+            <tr>
+                <th>Row</th>
+                <th>SKU</th>
+                <th>Description</th>
+                <th>Unit</th>
+                <th>Previous cost</th>
+                <th>New cost</th>
+                <th>Change</th>
+                <th>Validation</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var line in Model.Lines.OrderBy(line => line.LineNumber))
+            {
+                <tr class="@(line.ValidationError is null ? null : "table-warning")">
+                    <td>@line.LineNumber</td>
+                    <td>@line.Sku</td>
+                    <td>@line.Description</td>
+                    <td>@line.UnitOfMeasure</td>
+                    <td>@(line.PreviousCost?.ToString("N4") ?? "New SKU")</td>
+                    <td>@line.NewCost.ToString("N4")</td>
+                    <td>@(line.PercentChange is decimal change ? $"{change:P2}" : "—")</td>
+                    <td>@line.ValidationError</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@if (Model.Status == PriceSheetStatus.Draft && !Model.HasErrors)
+{
+    <form asp-action="Submit" asp-route-id="@Model.Id" method="post" class="d-inline">
+        <button type="submit" class="btn btn-primary">Submit for review</button>
+    </form>
+}
+<a asp-action="Index" class="btn btn-outline-secondary">Back to my price sheets</a>

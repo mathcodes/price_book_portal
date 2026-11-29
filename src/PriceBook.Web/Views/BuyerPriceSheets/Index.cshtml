@@ -1,0 +1,50 @@
+@model IReadOnlyList<PriceSheet>
+@{
+    ViewData["Title"] = "Review price sheets";
+}
+
+<h1>Submitted price sheets</h1>
+
+@if (TempData["StatusMessage"] is string statusMessage)
+{
+    <div class="alert alert-success">@statusMessage</div>
+}
+@if (TempData["ErrorMessage"] is string errorMessage)
+{
+    <div class="alert alert-danger">@errorMessage</div>
+}
+
+@if (Model.Count == 0)
+{
+    <p>There are no submitted price sheets awaiting review.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped align-middle">
+            <thead>
+                <tr>
+                    <th>Vendor</th>
+                    <th>File</th>
+                    <th>Effective date</th>
+                    <th>Lines</th>
+                    <th>Submitted (UTC)</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var sheet in Model)
+                {
+                    <tr>
+                        <td>@sheet.Vendor?.Name</td>
+                        <td>@sheet.OriginalFileName</td>
+                        <td>@sheet.EffectiveDate.ToString("yyyy-MM-dd")</td>
+                        <td>@sheet.Lines.Count</td>
+                        <td>@sheet.SubmittedUtc?.ToString("yyyy-MM-dd HH:mm")</td>
+                        <td><a asp-action="Details" asp-route-id="@sheet.Id">Review</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

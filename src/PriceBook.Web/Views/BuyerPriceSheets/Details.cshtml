@@ -1,0 +1,79 @@
+@model PriceSheet
+@{
+    ViewData["Title"] = $"Review price sheet {Model.Id}";
+}
+
+<h1>Review price sheet @Model.Id</h1>
+<p><strong>Vendor:</strong> @Model.Vendor?.Name</p>
+<p><strong>File:</strong> @Model.OriginalFileName</p>
+<p><strong>Effective date:</strong> @Model.EffectiveDate.ToString("yyyy-MM-dd")</p>
+<p><strong>Status:</strong> @Model.Status</p>
+
+@if (TempData["StatusMessage"] is string statusMessage)
+{
+    <div class="alert alert-success">@statusMessage</div>
+}
+@if (TempData["ErrorMessage"] is string errorMessage)
+{
+    <div class="alert alert-danger">@errorMessage</div>
+}
+
+<div class="table-responsive">
+    <table class="table table-striped align-middle">
+        <thead>
+            <tr>
+                <th>Row</th>
+                <th>SKU</th>
+                <th>Description</th>
+                <th>Unit</th>
+                <th>Previous cost</th>
+                <th>New cost</th>
+                <th>Change</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var line in Model.Lines.OrderBy(line => line.LineNumber))
+            {
+                <tr>
+                    <td>@line.LineNumber</td>
+                    <td>@line.Sku</td>
+                    <td>@line.Description</td>
+                    <td>@line.UnitOfMeasure</td>
+                    <td>@(line.PreviousCost?.ToString("N4") ?? "New SKU")</td>
+                    <td>@line.NewCost.ToString("N4")</td>
+                    <td>@(line.PercentChange is decimal change ? $"{change:P2}" : "—")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@if (Model.Status == PriceSheetStatus.Submitted)
+{
+    <div class="row g-3">
+        <div class="col-lg-6">
+            <form asp-action="Approve" asp-route-id="@Model.Id" method="post">
+                <div class="mb-2">
+                    <label for="approve-notes" class="form-label">Review notes (optional)</label>
+                    <textarea id="approve-notes" name="notes" maxlength="2000" class="form-control" rows="3"></textarea>
+                </div>
+                <button type="submit" class="btn btn-success">Approve and update catalog</button>
+            </form>
+        </div>
+        <div class="col-lg-6">
+            <form asp-action="Reject" asp-route-id="@Model.Id" method="post">
+                <div class="mb-2">
+                    <label for="reject-notes" class="form-label">Reason for rejection</label>
+                    <textarea id="reject-notes" name="notes" required maxlength="2000" class="form-control" rows="3"></textarea>
+                </div>
+                <button type="submit" class="btn btn-outline-danger">Reject</button>
+            </form>
+        </div>
+    </div>
+}
+else
+{
+    <p><strong>Reviewed:</strong> @Model.ReviewedUtc?.ToString("yyyy-MM-dd HH:mm") UTC</p>
+    <p><strong>Notes:</strong> @Model.ReviewNotes</p>
+}
+<a asp-action="Index" class="btn btn-outline-secondary mt-3">Back to review queue</a>

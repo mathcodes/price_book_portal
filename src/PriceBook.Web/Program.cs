@@ -1,36 +1,66 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using PriceBook.Web.Data;
+using PriceBook.Infrastructure;
+using PriceBook.Infrastructure.Identity;
+using PriceBook.Infrastructure.Persistence;
+using PriceBook.Web.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
-builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlite(connectionString));
+// Locally the connection string comes from user-secrets; on Azure, from the App Service connection strings.
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException(
+        "Connection string 'DefaultConnection' not found. Set it with 'dotnet user-secrets' locally or in App Service configuration on Azure.");
+
+builder.Services.AddInfrastructure(connectionString);
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
-builder.Services.AddDefaultIdentity<IdentityUser>(options => options.SignIn.RequireConfirmedAccount = true)
-    .AddEntityFrameworkStores<ApplicationDbContext>();
+builder.Services
+    .AddDefaultIdentity<ApplicationUser>(options =>
+    {
+        options.SignIn.RequireConfirmedAccount = true;
+        options.Password.RequiredLength = 10;
+        options.Lockout.MaxFailedAccessAttempts = 5;
+    })
+    .AddRoles<IdentityRole>()
+    .AddEntityFrameworkStores<PriceBookDbContext>();
+
 builder.Services.AddControllersWithViews();
+builder.Services.AddSingleton<CsvPriceSheetParser>();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.UseMigrationsEndPoint();
+
+    // Dev convenience: apply migrations and seed roles, an admin user and demo data on startup.
+    await using var scope = app.Services.CreateAsyncScope();
+    var db = scope.ServiceProvider.GetRequiredService<PriceBookDbContext>();
+    await db.Database.MigrateAsync();
+    await DemoDataSeeder.SeedAsync(db);
 }
 else
 {
     app.UseExceptionHandler("/Home/Error");
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
+}
+
+await using (var scope = app.Services.CreateAsyncScope())
+{
+    await IdentitySeeder.SeedAsync(
+        scope.ServiceProvider,
+        app.Configuration["Seed:AdminEmail"],
+        app.Configuration["Seed:AdminPassword"],
+        app.Configuration["Seed:VendorEmail"],
+        app.Configuration["Seed:VendorPassword"],
+        app.Configuration["Seed:VendorCode"] ?? "ACME01");
 }
 
 app.UseHttpsRedirection();
 app.UseRouting();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();
@@ -44,3 +74,6 @@ app.MapRazorPages()
    .WithStaticAssets();
 
 app.Run();
+
+// Exposed so integration tests can use WebApplicationFactory<Program>.
+public partial class Program;

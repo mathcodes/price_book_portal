@@ -1,0 +1,25 @@
+@model PriceSheetUploadModel
+@{
+    ViewData["Title"] = "Upload price sheet";
+}
+
+<h1>Upload price sheet</h1>
+<p>Upload a CSV with the columns <code>Sku</code>, <code>Description</code>, <code>UnitOfMeasure</code>, and <code>NewCost</code>. Costs must use a period for the decimal separator and may have up to four decimal places.</p>
+<p><a href="~/templates/price-sheet-template.csv">Download CSV template</a></p>
+
+<form asp-action="Create" method="post" enctype="multipart/form-data">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <div class="mb-3">
+        <label asp-for="EffectiveDate" class="form-label">Effective date</label>
+        <input asp-for="EffectiveDate" type="date" class="form-control" />
+        <span asp-validation-for="EffectiveDate" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="File" class="form-label">CSV file</label>
+        <input asp-for="File" type="file" accept=".csv,text/csv" class="form-control" />
+        <span asp-validation-for="File" class="text-danger"></span>
+        <div class="form-text">Maximum file size: 5 MB; maximum rows: 5,000.</div>
+    </div>
+    <button type="submit" class="btn btn-primary">Upload and validate</button>
+    <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+</form>
