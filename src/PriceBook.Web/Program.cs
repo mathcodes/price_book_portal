@@ -33,17 +33,23 @@ var app = builder.Build();
 if (app.Environment.IsDevelopment())
 {
     app.UseMigrationsEndPoint();
-
-    // Dev convenience: apply migrations and seed roles, an admin user and demo data on startup.
-    await using var scope = app.Services.CreateAsyncScope();
-    var db = scope.ServiceProvider.GetRequiredService<PriceBookDbContext>();
-    await db.Database.MigrateAsync();
-    await DemoDataSeeder.SeedAsync(db);
 }
 else
 {
     app.UseExceptionHandler("/Home/Error");
     app.UseHsts();
+}
+
+// On by default in development. The hosted demo turns these on with Database__MigrateOnStartup and
+// Database__SeedDemoData, because the role seeding below needs the tables to exist.
+if (app.Configuration.GetValue("Database:MigrateOnStartup", app.Environment.IsDevelopment()))
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    var db = scope.ServiceProvider.GetRequiredService<PriceBookDbContext>();
+    await db.Database.MigrateAsync();
+
+    if (app.Configuration.GetValue("Database:SeedDemoData", app.Environment.IsDevelopment()))
+        await DemoDataSeeder.SeedAsync(db);
 }
 
 await using (var scope = app.Services.CreateAsyncScope())
