@@ -1,0 +1,54 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_SA_PASSWORD: Ci_only_Passw0rd
+        ports:
+          - 1433:1433
+    env:
+      ConnectionStrings__DefaultConnection: "Server=localhost,1433;Database=PriceBookCi;User Id=sa;Password=Ci_only_Passw0rd;TrustServerCertificate=true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet build -c Release
+      - run: dotnet test -c Release --no-build
+      - name: Check the migrations match the model
+        run: |
+          dotnet tool install --global dotnet-ef --version '10.0.*'
+          dotnet ef migrations has-pending-model-changes -c PriceBookDbContext --configuration Release --no-build -p src/PriceBook.Infrastructure -s src/PriceBook.Web
+      - name: Start the app as it runs when hosted, on an empty database
+        env:
+          ASPNETCORE_ENVIRONMENT: Production
+          ASPNETCORE_URLS: http://localhost:5080
+          Database__MigrateOnStartup: "true"
+          Database__SeedDemoData: "true"
+          Seed__AdminEmail: admin@example.test
+          Seed__AdminPassword: Ci_only_Admin1!
+          Seed__VendorEmail: vendor@example.test
+          Seed__VendorPassword: Ci_only_Vendor1!
+        run: |
+          dotnet publish src/PriceBook.Web -c Release -o out
+          cd out
+          dotnet PriceBook.Web.dll > ../app.log 2>&1 &
+          for i in $(seq 1 60); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:5080/ || true)
+            if [ "$code" = "200" ]; then break; fi
+            sleep 3
+          done
+          grep -iE 'warn|fail|crit|exception' ../app.log | head -20 || true
+          test "$code" = "200"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:5080/Identity/Account/Login)" = "200"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:5080/BuyerPriceSheets)" = "302"
