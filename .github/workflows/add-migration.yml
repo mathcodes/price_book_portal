@@ -17,6 +17,7 @@ jobs:
         with:
           global-json-file: global.json
       - run: dotnet tool install --global dotnet-ef --version '10.0.*'
+      - run: dotnet build src/PriceBook.Web
       - run: dotnet ef migrations add InitialCreate -p src/PriceBook.Infrastructure -s src/PriceBook.Web -o Persistence/Migrations
       - run: |
           git config user.name "Jon Christie"
